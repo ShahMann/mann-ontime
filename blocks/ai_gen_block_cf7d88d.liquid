@@ -1,0 +1,465 @@
+{% doc %}
+  @prompt
+    Create a responsive banner layout with two main sections displayed side by side. The left section should be a large promotional banner area that can display either a slideshow of up to 4 images with smooth fade transitions, or a single static image. The right section should contain two smaller promotional banners stacked vertically. The layout should be fully responsive, displaying side by side on desktop and stacking vertically on mobile devices. Include settings to toggle between slideshow and static mode for the left section, adjust slideshow speed, and upload images for all banner positions. Use a 2:1 width ratio for left to right sections on desktop.
+{% enddoc %}
+{% assign ai_gen_id = block.id | replace: '_', '' | downcase %}
+
+{% style %}
+  .ai-banner-layout-{{ ai_gen_id }} {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .ai-banner-container-{{ ai_gen_id }} {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: {{ block.settings.gap }}px;
+    width: 100%;
+  }
+
+  .ai-banner-left-{{ ai_gen_id }} {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: {{ block.settings.border_radius }}px;
+  }
+
+  .ai-banner-slideshow-{{ ai_gen_id }} {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+  }
+
+  .ai-banner-slide-{{ ai_gen_id }} {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+  }
+
+  .ai-banner-slide-{{ ai_gen_id }}.active {
+    opacity: 1;
+  }
+
+  .ai-banner-slide-{{ ai_gen_id }} img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ai-banner-static-{{ ai_gen_id }} {
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+  }
+
+  .ai-banner-static-{{ ai_gen_id }} img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ai-banner-placeholder-{{ ai_gen_id }} {
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+    background-color: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .ai-banner-placeholder-{{ ai_gen_id }} svg {
+    width: 100%;
+    height: 100%;
+    max-width: 300px;
+    max-height: 300px;
+  }
+
+  .ai-banner-empty-state-{{ ai_gen_id }} {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 20px;
+    font-size: 14px;
+    color: #666;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .ai-banner-right-{{ ai_gen_id }} {
+    display: flex;
+    flex-direction: column;
+    gap: {{ block.settings.gap }}px;
+  }
+
+  .ai-banner-small-{{ ai_gen_id }} {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    overflow: hidden;
+    border-radius: {{ block.settings.border_radius }}px;
+    min-height: 195px;
+  }
+
+  .ai-banner-small-{{ ai_gen_id }} img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .ai-banner-small-placeholder-{{ ai_gen_id }} {
+    width: 100%;
+    height: 100%;
+    min-height: 195px;
+    background-color: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .ai-banner-small-placeholder-{{ ai_gen_id }} svg {
+    width: 100%;
+    height: 100%;
+    max-width: 150px;
+    max-height: 150px;
+  }
+
+  .ai-banner-dots-{{ ai_gen_id }} {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .ai-banner-dot-{{ ai_gen_id }} {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.5);
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    padding: 0;
+  }
+
+  .ai-banner-dot-{{ ai_gen_id }}.active {
+    background-color: rgba(255, 255, 255, 1);
+  }
+
+  @media screen and (max-width: 749px) {
+    .ai-banner-container-{{ ai_gen_id }} {
+      grid-template-columns: 1fr;
+    }
+
+    .ai-banner-slideshow-{{ ai_gen_id }},
+    .ai-banner-static-{{ ai_gen_id }},
+    .ai-banner-placeholder-{{ ai_gen_id }} {
+      min-height: 300px;
+    }
+
+    .ai-banner-small-{{ ai_gen_id }},
+    .ai-banner-small-placeholder-{{ ai_gen_id }} {
+      min-height: 200px;
+    }
+  }
+{% endstyle %}
+
+<banner-layout-{{ ai_gen_id }} class="ai-banner-layout-{{ ai_gen_id }}" {{ block.shopify_attributes }}>
+  <div class="ai-banner-container-{{ ai_gen_id }}">
+    <div class="ai-banner-left-{{ ai_gen_id }}">
+      {% if block.settings.slideshow_mode %}
+        <div class="ai-banner-slideshow-{{ ai_gen_id }}" data-slideshow>
+          {% assign has_images = false %}
+          {% for i in (1..4) %}
+            {% assign image_key = 'slideshow_image_' | append: i %}
+            {% assign image = block.settings[image_key] %}
+            {% if image != blank %}
+              {% assign has_images = true %}
+              <div class="ai-banner-slide-{{ ai_gen_id }} {% if forloop.first %}active{% endif %}" data-slide="{{ forloop.index }}">
+                <img
+                  src="{{ image | image_url: width: 2000 }}"
+                  alt="{{ image.alt | escape }}"
+                  loading="lazy"
+                  width="{{ image.width }}"
+                  height="{{ image.height }}"
+                >
+              </div>
+            {% endif %}
+          {% endfor %}
+
+          {% unless has_images %}
+            <div class="ai-banner-placeholder-{{ ai_gen_id }}">
+              {{ 'hero-apparel-1' | placeholder_svg_tag }}
+              <div class="ai-banner-empty-state-{{ ai_gen_id }}">
+                Add slideshow images
+              </div>
+            </div>
+          {% endunless %}
+
+          {% if has_images %}
+            <div class="ai-banner-dots-{{ ai_gen_id }}" data-dots>
+              {% for i in (1..4) %}
+                {% assign image_key = 'slideshow_image_' | append: i %}
+                {% assign image = block.settings[image_key] %}
+                {% if image != blank %}
+                  <button
+                    class="ai-banner-dot-{{ ai_gen_id }} {% if forloop.first %}active{% endif %}"
+                    data-dot="{{ forloop.index }}"
+                    aria-label="Go to slide {{ forloop.index }}"
+                  ></button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="ai-banner-static-{{ ai_gen_id }}">
+          {% if block.settings.static_image != blank %}
+            <img
+              src="{{ block.settings.static_image | image_url: width: 2000 }}"
+              alt="{{ block.settings.static_image.alt | escape }}"
+              loading="lazy"
+              width="{{ block.settings.static_image.width }}"
+              height="{{ block.settings.static_image.height }}"
+            >
+          {% else %}
+            <div class="ai-banner-placeholder-{{ ai_gen_id }}">
+              {{ 'hero-apparel-1' | placeholder_svg_tag }}
+              <div class="ai-banner-empty-state-{{ ai_gen_id }}">
+                Add a banner image
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="ai-banner-right-{{ ai_gen_id }}">
+      <div class="ai-banner-small-{{ ai_gen_id }}">
+        {% if block.settings.small_banner_1 != blank %}
+          <img
+            src="{{ block.settings.small_banner_1 | image_url: width: 1000 }}"
+            alt="{{ block.settings.small_banner_1.alt | escape }}"
+            loading="lazy"
+            width="{{ block.settings.small_banner_1.width }}"
+            height="{{ block.settings.small_banner_1.height }}"
+          >
+        {% else %}
+          <div class="ai-banner-small-placeholder-{{ ai_gen_id }}">
+            {{ 'collection-apparel-1' | placeholder_svg_tag }}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="ai-banner-small-{{ ai_gen_id }}">
+        {% if block.settings.small_banner_2 != blank %}
+          <img
+            src="{{ block.settings.small_banner_2 | image_url: width: 1000 }}"
+            alt="{{ block.settings.small_banner_2.alt | escape }}"
+            loading="lazy"
+            width="{{ block.settings.small_banner_2.width }}"
+            height="{{ block.settings.small_banner_2.height }}"
+          >
+        {% else %}
+          <div class="ai-banner-small-placeholder-{{ ai_gen_id }}">
+            {{ 'collection-apparel-1' | placeholder_svg_tag }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</banner-layout-{{ ai_gen_id }}>
+
+<script>
+  (function() {
+    class BannerLayout{{ ai_gen_id }} extends HTMLElement {
+      constructor() {
+        super();
+        this.slideshow = this.querySelector('[data-slideshow]');
+        this.currentSlide = 0;
+        this.slideInterval = null;
+      }
+
+      connectedCallback() {
+        if (this.slideshow) {
+          this.slides = this.slideshow.querySelectorAll('.ai-banner-slide-{{ ai_gen_id }}');
+          this.dots = this.slideshow.querySelectorAll('.ai-banner-dot-{{ ai_gen_id }}');
+          
+          if (this.slides.length > 1) {
+            this.setupSlideshow();
+          }
+        }
+      }
+
+      setupSlideshow() {
+        this.dots.forEach((dot, index) => {
+          dot.addEventListener('click', () => {
+            this.goToSlide(index);
+            this.resetInterval();
+          });
+        });
+
+        this.startSlideshow();
+      }
+
+      startSlideshow() {
+        const speed = {{ block.settings.slideshow_speed | times: 1000 }};
+        this.slideInterval = setInterval(() => {
+          this.nextSlide();
+        }, speed);
+      }
+
+      resetInterval() {
+        clearInterval(this.slideInterval);
+        this.startSlideshow();
+      }
+
+      nextSlide() {
+        this.currentSlide = (this.currentSlide + 1) % this.slides.length;
+        this.updateSlides();
+      }
+
+      goToSlide(index) {
+        this.currentSlide = index;
+        this.updateSlides();
+      }
+
+      updateSlides() {
+        this.slides.forEach((slide, index) => {
+          if (index === this.currentSlide) {
+            slide.classList.add('active');
+          } else {
+            slide.classList.remove('active');
+          }
+        });
+
+        this.dots.forEach((dot, index) => {
+          if (index === this.currentSlide) {
+            dot.classList.add('active');
+          } else {
+            dot.classList.remove('active');
+          }
+        });
+      }
+
+      disconnectedCallback() {
+        if (this.slideInterval) {
+          clearInterval(this.slideInterval);
+        }
+      }
+    }
+
+    customElements.define('banner-layout-{{ ai_gen_id }}', BannerLayout{{ ai_gen_id }});
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Banner layout",
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "min": 0,
+      "max": 40,
+      "step": 4,
+      "unit": "px",
+      "label": "Gap between banners",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "label": "Border radius",
+      "default": 0
+    },
+    {
+      "type": "header",
+      "content": "Left section"
+    },
+    {
+      "type": "checkbox",
+      "id": "slideshow_mode",
+      "label": "Enable slideshow",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "slideshow_speed",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Slideshow speed",
+      "default": 5
+    },
+    {
+      "type": "image_picker",
+      "id": "slideshow_image_1",
+      "label": "Slideshow image 1"
+    },
+    {
+      "type": "image_picker",
+      "id": "slideshow_image_2",
+      "label": "Slideshow image 2"
+    },
+    {
+      "type": "image_picker",
+      "id": "slideshow_image_3",
+      "label": "Slideshow image 3"
+    },
+    {
+      "type": "image_picker",
+      "id": "slideshow_image_4",
+      "label": "Slideshow image 4"
+    },
+    {
+      "type": "image_picker",
+      "id": "static_image",
+      "label": "Static image"
+    },
+    {
+      "type": "header",
+      "content": "Right section"
+    },
+    {
+      "type": "image_picker",
+      "id": "small_banner_1",
+      "label": "Top banner"
+    },
+    {
+      "type": "image_picker",
+      "id": "small_banner_2",
+      "label": "Bottom banner"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Banner layout"
+    }
+  ]
+}
+{% endschema %}
